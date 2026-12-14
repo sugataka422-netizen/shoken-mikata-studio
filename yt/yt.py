@@ -8,6 +8,7 @@
   python3 yt.py upload [--only 名前の一部] [--limit N] [--schedule]
                                           非公開でアップ → サムネ・字幕・再生リスト。--schedule なら予約公開も設定
   python3 yt.py last                     予約・公開ずみの最後の日（本編・ドラマ・ショート）を YouTube に聞いて表示
+  python3 yt.py stats [--top]            公開ずみの動画の再生数・高評価・コメント数
   python3 yt.py links [--apply] [--all]  説明文の「URLを貼ってください」を埋める（--apply で実行。--all は手動アップ分も対象）
 
 クライアントシークレットはこのプログラムでは扱わない（プロキシが oauth2.googleapis.com への通信に付ける）。
@@ -160,7 +161,7 @@ def ok(r, what):
 
 # ---------- チャンネルの情報 ----------
 def channel():
-    j = ok(api("GET", f"{API}/channels", params={"part": "snippet,contentDetails,status", "mine": "true"}), "チャンネル取得")
+    j = ok(api("GET", f"{API}/channels", params={"part": "snippet,contentDetails,status,statistics", "mine": "true"}), "チャンネル取得")
     if not j.get("items"):
         sys.exit("このアカウントにはチャンネルがありません（ブランドアカウントの場合は、ログインのときにチャンネルを選んでください）")
     return j["items"][0]
@@ -558,6 +559,43 @@ def cmd_last():
         print(f"LAST_LONG={last['本編'][0]:%Y-%m-%d} DAYS_AHEAD={(last['本編'][0].date() - today).days}")
 
 
+def cmd_stats(args):
+    """公開ずみの動画の再生数・高評価・コメント数（YouTube の数字は数時間おくれて増える）"""
+    import datetime
+    jst = datetime.timezone(datetime.timedelta(hours=9))
+    ch = channel()
+    cs = ch.get("statistics", {})
+    ids = {v["id"] for v in uploads(ch)}
+    ids |= {s["video_id"] for s in jload(STATE, {}).values() if s.get("video_id")}
+    ids |= {v["id"] for v in jload(KNOWN, {}).values() if v.get("id")}
+    ids = sorted(ids)
+    rows = []
+    for k in range(0, len(ids), 50):
+        j = ok(api("GET", f"{API}/videos", params={"part": "snippet,statistics,status,contentDetails",
+                                                     "id": ",".join(ids[k:k + 50])}), "動画の数字")
+        for it in j.get("items", []):
+            if it["status"].get("privacyStatus") != "public":
+                continue
+            st, sn = it.get("statistics", {}), it["snippet"]
+            when = datetime.datetime.fromisoformat(sn["publishedAt"].replace("Z", "+00:00")).astimezone(jst)
+            dur = it["contentDetails"].get("duration", "")
+            kind = "ショート" if re.fullmatch(r"PT(\d+S|[0-2]M(\d+S)?|3M|3M0S)", dur) else "本編"
+            rows.append((when, kind, int(st.get("viewCount", 0)), int(st.get("likeCount", 0)),
+                         int(st.get("commentCount", 0)), sn["title"]))
+    rows.sort(key=lambda r: r[0])
+    tv = sum(r[2] for r in rows)
+    tl = sum(r[3] for r in rows)
+    subs = "非公開" if cs.get("hiddenSubscriberCount") else cs.get("subscriberCount", "?")
+    print(f"チャンネル登録者 {subs}人　公開ずみ {len(rows)}本　再生 合計{tv}回　高評価 合計{tl}")
+    print(f"{'公開':<12} {'種類':<5} {'再生':>6} {'高評価':>5} {'コメ':>4}  タイトル")
+    for w, kind, v, l, c, t in rows:
+        print(f"{w:%m/%d %H:%M}  {kind:<5} {v:>6} {l:>5} {c:>4}  {t[:46]}")
+    if "--top" in args:
+        print("\n▼ 再生の多い順")
+        for w, kind, v, l, c, t in sorted(rows, key=lambda r: -r[2])[:10]:
+            print(f"{v:>6}回 {l:>4}高評価  {kind}  {t[:46]}")
+
+
 if __name__ == "__main__":
     a = sys.argv[1:]
     if not a:
@@ -582,5 +620,7 @@ if __name__ == "__main__":
         cmd_schedule(a[1:])
     elif c == "last":
         cmd_last()
+    elif c == "stats":
+        cmd_stats(a[1:])
     else:
         sys.exit(__doc__)
