@@ -11,3 +11,4 @@ __pycache__/
 yt/pending_code.json
 yt/*.tmp
 yt/upload_log.txt
+yt/.access.json

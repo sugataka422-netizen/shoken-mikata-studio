@@ -97,7 +97,7 @@
 
 ## 6. 終わるとき
 
-1. `channel/` に新しい投稿情報・台本・字幕（md・srt）をコピー。`yt/state.json`・`yt/known.json`・`yt/token.json`・`channel/queue/` もそのまま
+1. `channel/` に新しい投稿情報・台本・字幕（md・srt）をコピー。`yt/state.json`・`yt/known.json`・`channel/queue/` もそのまま（`yt/token.json` はログインし直したときしか変わらない。1時間ごとの通行証は `yt/.access.json` で、git には入らない）
 2. 作業フォルダの新しいスクリプト（script_body・deck・sdata など。mp4・wav・png の出力は入れない）を commit
 3. `channel/LOCK` を消して、commit・push（メッセージは日本語で短く）
 4. ユーザーへの報告（PushNotification と最後のメッセージ）：

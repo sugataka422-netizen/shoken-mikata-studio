@@ -18,7 +18,8 @@ import requests
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CFG = os.path.join(HERE, "config.json")
-TOKEN = os.path.join(HERE, "token.json")
+TOKEN = os.path.join(HERE, "token.json")          # ログインの合鍵（ログインし直したときだけ変わる）
+ACCESS = os.path.join(HERE, ".access.json")       # 1時間だけ使える通行証（git には入れない）
 STATE = os.path.join(HERE, "state.json")
 MANIFEST = os.path.join(HERE, "manifest.json")
 LOG = os.path.join(HERE, "upload_log.txt")
@@ -86,7 +87,9 @@ def cmd_auth(scopes=SCOPES):
         j = t.json()
         if t.status_code == 200:
             j["obtained"] = time.time()
-            jsave(TOKEN, j, private=True)
+            jsave(ACCESS, {"access_token": j["access_token"], "expires_in": j.get("expires_in", 3600),
+                           "obtained": j["obtained"]}, private=True)
+            jsave(TOKEN, {k: j[k] for k in ("refresh_token", "scope", "token_type", "obtained") if k in j}, private=True)
             log("ログインできました。権限:", j.get("scope"))
             return
         e = j.get("error")
@@ -103,8 +106,9 @@ def access_token():
     tok = jload(TOKEN, None)
     if not tok:
         sys.exit("ログインしていません。python3 yt.py auth を実行してください")
-    if time.time() < tok["obtained"] + tok.get("expires_in", 3600) - 120:
-        return tok["access_token"]
+    acc = jload(ACCESS, None) or {}
+    if acc.get("access_token") and time.time() < acc["obtained"] + acc.get("expires_in", 3600) - 120:
+        return acc["access_token"]
     if not tok.get("refresh_token"):
         sys.exit("ログインの期限が切れました。python3 yt.py auth をやり直してください")
     r = requests.post("https://oauth2.googleapis.com/token", timeout=30, data={
@@ -112,9 +116,12 @@ def access_token():
     if r.status_code != 200:
         sys.exit(f"ログインの更新に失敗（{r.status_code} {r.text[:200]}）。python3 yt.py auth をやり直してください")
     j = r.json()
-    tok.update(access_token=j["access_token"], expires_in=j.get("expires_in", 3600), obtained=time.time())
-    jsave(TOKEN, tok, private=True)
-    return tok["access_token"]
+    jsave(ACCESS, {"access_token": j["access_token"], "expires_in": j.get("expires_in", 3600),
+                   "obtained": time.time()}, private=True)
+    if j.get("refresh_token") and j["refresh_token"] != tok["refresh_token"]:
+        tok["refresh_token"] = j["refresh_token"]
+        jsave(TOKEN, tok, private=True)
+    return j["access_token"]
 
 
 def H(extra=None):
