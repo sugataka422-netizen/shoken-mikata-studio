@@ -581,19 +581,33 @@ def cmd_stats(args):
             dur = it["contentDetails"].get("duration", "")
             kind = "ショート" if re.fullmatch(r"PT(\d+S|[0-2]M(\d+S)?|3M|3M0S)", dur) else "本編"
             rows.append((when, kind, int(st.get("viewCount", 0)), int(st.get("likeCount", 0)),
-                         int(st.get("commentCount", 0)), sn["title"]))
+                         int(st.get("commentCount", 0)), sn["title"], it["id"]))
     rows.sort(key=lambda r: r[0])
     tv = sum(r[2] for r in rows)
     tl = sum(r[3] for r in rows)
     subs = "非公開" if cs.get("hiddenSubscriberCount") else cs.get("subscriberCount", "?")
     print(f"チャンネル登録者 {subs}人　公開ずみ {len(rows)}本　再生 合計{tv}回　高評価 合計{tl}")
     print(f"{'公開':<12} {'種類':<5} {'再生':>6} {'高評価':>5} {'コメ':>4}  タイトル")
-    for w, kind, v, l, c, t in rows:
+    now = datetime.datetime.now(jst)
+    for w, kind, v, l, c, t, vid in rows:
         print(f"{w:%m/%d %H:%M}  {kind:<5} {v:>6} {l:>5} {c:>4}  {t[:46]}")
     if "--top" in args:
         print("\n▼ 再生の多い順")
-        for w, kind, v, l, c, t in sorted(rows, key=lambda r: -r[2])[:10]:
-            print(f"{v:>6}回 {l:>4}高評価  {kind}  {t[:46]}")
+        for w, kind, v, l, c, t, vid in sorted(rows, key=lambda r: -r[2])[:10]:
+            days = max((now - w).total_seconds() / 86400, 0.5)
+            print(f"{v:>6}回（1日あたり{v / days:,.0f}回） {l:>4}高評価  {kind}  {t[:46]}")
+    if "--csv" in args:
+        import csv
+        path = args[args.index("--csv") + 1]
+        new = not os.path.exists(path)
+        with open(path, "a", newline="", encoding="utf-8") as f:
+            w_ = csv.writer(f)
+            if new:
+                w_.writerow(["記録日時", "動画ID", "種類", "公開日時", "再生", "高評価", "コメント", "タイトル"])
+            for w, kind, v, l, c, t, vid in rows:
+                w_.writerow([f"{now:%Y-%m-%d %H:%M}", vid, kind, f"{w:%Y-%m-%d %H:%M}", v, l, c, t])
+            w_.writerow([f"{now:%Y-%m-%d %H:%M}", "(channel)", "登録者", "", subs, "", "", ""])
+        print("記録しました:", path)
 
 
 if __name__ == "__main__":
