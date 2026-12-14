@@ -75,24 +75,45 @@ def main():
         sid = (state.get(it["name"]) or {}).get("video_id")
         rows.append((max(sw, tw), sw, it, sid, k, t, tid, rel))
 
-    rows.sort(key=lambda r: (r[0], r[1]))
+    # 関連動画は「誘導先が公開されたら」設定できる（ショートは予約中でもOK）。
+    # まとめて設定できるように回に分ける：いちばん早く公開になるショートに間に合う、いちばん遅い時刻で区切る
+    import datetime as _dt
+    now = _dt.datetime.now(_dt.timezone(_dt.timedelta(hours=9)))
+    rest = sorted(rows, key=lambda r: (r[1], r[5]["when"]))  # ショートの公開順
+    tw = lambda r: datetime.fromisoformat(r[5]["when"])
+    batches = []
+    first = [r for r in rest if tw(r) <= now]
+    if first:
+        batches.append((None, first))
+        rest = [r for r in rest if r not in first]
+    while rest:
+        s0 = rest[0]
+        lim = max(s0[1], tw(s0))
+        T = max(tw(r) for r in rest if tw(r) <= lim)
+        b = [r for r in rest if tw(r) <= T]
+        batches.append((T, b))
+        rest = [r for r in rest if r not in b]
+
     L = ["# ショートの関連動画の設定リスト", "",
-         "YouTube Studio で、ショートを開いて「関連動画」に右の動画を選び、保存します。",
-         "関連動画に選べるのは**公開ずみの動画だけ**なので、左の日時になったら設定してください（ショート自体は予約中でも設定できます）。",
-         "", "スマホなら YouTube Studio アプリ → コンテンツ → ショート → 鉛筆マーク → 関連動画、でも設定できます。",
-         "時刻がもう過ぎている行は、今すぐ設定できます（設定ずみなら飛ばしてOK）。", ""]
-    day = None
-    for when, sw, it, sid, k, t, tid, rel in rows:
-        d = when.date()
-        if d != day:
-            day = d
-            L += ["", f"## {d.month}/{d.day}({WD[d.weekday()]})", "",
-                  "| 設定できる時刻 | ショート | 関連動画に選ぶ動画 |", "|---|---|---|"]
-        s_name = it["title"]
-        s_link = f"[{s_name}](https://studio.youtube.com/video/{sid}/edit)" if sid else s_name
-        t_name = f"第{k[1]}{k[0]}" + ("（新人ずんだもん）" if k[0] == "話" else "")
-        t_link = f"**{t_name}** {short(t['title'])}" + (f"<br>https://youtu.be/{tid}" if tid else "")
-        L.append(f"| {when:%H:%M} 以降 | {label(sw)} 公開<br>{s_link} | {t_link} |")
+         "関連動画に選べるのは**公開ずみの動画だけ**です。ショートのほうは予約中でも設定できます。",
+         "なので、誘導先の動画が公開されたタイミングで、まとめて設定するのがいちばん楽です。下の回ごとに、どうぞ。", "",
+         "**やり方**：YouTube Studio（パソコン）→ コンテンツ → ショート → タイトルをクリック → 「関連動画」で右の動画を選んで保存。",
+         "スマホの YouTube Studio アプリでも、ショート → 鉛筆マーク → 関連動画 で設定できます。"
+         "下のリンク（studio.youtube.com）を押すと、そのショートの編集画面が直接ひらきます。", ""]
+    for n, (T, b) in enumerate(batches, 1):
+        future = [r[1] for r in b if r[1] > (T or now)]
+        dl = min(future) if future else None
+        head = f"## {'①②③④⑤⑥⑦⑧⑨⑩⑪⑫'[n - 1] if n <= 12 else n} "
+        head += ("今すぐ設定できる分" if T is None else f"{label(T)} 以降に設定できる分")
+        head += f"（{len(b)}本"
+        head += (f"。{label(dl)} に最初のショートが公開されるので、それまでにできると◎）" if dl else "）")
+        L += ["", head, "", "| ショート（公開日時） | 関連動画に選ぶ動画 |", "|---|---|"]
+        for when, sw, it, sid, k, t, tid, rel in sorted(b, key=lambda r: r[1]):
+            s_name = it["title"]
+            s_link = f"[{s_name}](https://studio.youtube.com/video/{sid}/edit)" if sid else f"{s_name}（自分で上げた分。設定ずみなら飛ばしてOK）"
+            t_name = f"第{k[1]}{k[0]}" + ("（新人ずんだもん）" if k[0] == "話" else "")
+            t_link = f"**{t_name}** {short(t['title'])}" + (f"<br>https://youtu.be/{tid}" if tid else "")
+            L.append(f"| {label(sw)}<br>{s_link} | {t_link} |")
     if missing:
         L += ["", "## 誘導先がまだない（その回を作ってから設定）", ""]
         for it, rel in missing:
