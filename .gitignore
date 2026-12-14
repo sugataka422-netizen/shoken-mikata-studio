@@ -1,0 +1,12 @@
+work/vv/
+work/vv_log.txt
+work/*/audio/
+work/*/png/
+work/*/out/
+work/*/html/
+__pycache__/
+*.mp4
+*.wav
+*.tgz
+yt/pending_code.json
+yt/*.tmp

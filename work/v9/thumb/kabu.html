@@ -1,0 +1,39 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1280px;height:720px;overflow:hidden}
+body{position:relative;font-family:"Noto Sans JP";font-weight:900;background:#256B57}
+.board{position:absolute;inset:0;background:
+  radial-gradient(500px 260px at 30% 60%, rgba(255,255,255,.07), transparent 70%),
+  radial-gradient(420px 220px at 80% 40%, rgba(255,255,255,.05), transparent 70%),
+  linear-gradient(180deg,#2A7462 0%,#236653 100%)}
+svg.noise{position:absolute;inset:0;opacity:.18;mix-blend-mode:screen}
+.tray{position:absolute;left:0;right:0;bottom:0;height:34px;background:#8A5A2B;border-top:6px solid #A9733D}
+.chalk{position:absolute;bottom:22px;height:16px;border-radius:8px}
+.band{position:absolute;left:0;right:0;top:0;height:118px;background:#E60012;border-bottom:4px solid #fff;
+  box-shadow:inset 0 -10px 0 #C4000F;display:flex;align-items:center;justify-content:center}
+.band::before{content:"";position:absolute;left:0;right:0;top:8px;height:3px;background:#fff}
+.band span{font-size:64px;color:#fff;-webkit-text-stroke:12px #111;paint-order:stroke fill;letter-spacing:2px}
+.band b{color:#FFE600}
+.ep{flex:none;margin-right:24px;background:#FFE600;border:6px solid #111;padding:0 18px;height:94px;display:flex;align-items:center;font-size:64px;color:#111;line-height:1;transform:rotate(-3deg);box-shadow:4px 4px 0 #111}
+
+.main{position:absolute;left:20px;width:880px;top:134px;text-align:center;font-size:124px;white-space:nowrap;color:#fff;line-height:1.1;
+  -webkit-text-stroke:16px #111;paint-order:stroke fill;filter:drop-shadow(4px 0 0 #E60012) drop-shadow(-4px 0 0 #E60012) drop-shadow(0 4px 0 #E60012) drop-shadow(0 -4px 0 #E60012)}
+.gold{position:absolute;left:20px;width:880px;top:286px;text-align:center;font-size:138px;line-height:1.05;white-space:nowrap;
+  background:linear-gradient(180deg,#FFF6B0 0%,#FFD43B 45%,#E8A200 70%,#FFE27A 100%);-webkit-background-clip:text;color:transparent;
+  filter:drop-shadow(6px 0 0 #B00010) drop-shadow(-6px 0 0 #B00010) drop-shadow(0 6px 0 #B00010) drop-shadow(0 -6px 0 #B00010) drop-shadow(0 0 16px rgba(255,255,200,.9))}
+.row{position:absolute;left:20px;width:880px;top:500px;display:flex;gap:12px;justify-content:center}
+.row div{background:#fff;border:5px solid #111;height:100px;padding:0 16px;display:flex;align-items:center;justify-content:center;font-size:46px;line-height:1;white-space:nowrap}
+.zd{position:absolute;right:-95px;bottom:-190px;height:640px}
+.row div{font-size:40px !important;padding:0 12px !important;height:92px !important}</style></head><body>
+<div class="board"></div>
+<svg class="noise" width="1280" height="720"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="7"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .5 0"/></filter><rect width="1280" height="720" filter="url(#n)"/></svg>
+<div class="tray"></div>
+<div class="chalk" style="left:160px;width:110px;background:#fff"></div>
+<div class="chalk" style="left:300px;width:90px;background:#FF9BB8"></div>
+<div class="chalk" style="left:640px;width:100px;background:#FFE45C"></div>
+<div class="band"><div class="ep">第5回</div><span>二種外務員 <b>聞き流し</b> 一問一答</span></div>
+<div class="main" style="font-size:156px;top:130px;left:0;width:830px;padding:0 10px">株式業務</div>
+<div class="gold" style="top:300px;left:0;width:830px;font-size:150px">全50問</div>
+<div class="row" style="left:14px;width:800px;gap:10px"><div style="color:#E60012">答えは3秒後</div><div style="color:#0A58D6">聞き流しOK</div><div style="color:#11924A">計算もあり</div></div>
+<img class="zd" src="kurono.png" style="right:-235px;bottom:-262px;height:900px">
+</body></html>
