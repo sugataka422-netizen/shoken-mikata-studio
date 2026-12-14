@@ -10,3 +10,4 @@ __pycache__/
 *.tgz
 yt/pending_code.json
 yt/*.tmp
+yt/upload_log.txt
