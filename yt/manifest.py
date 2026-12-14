@@ -153,10 +153,12 @@ def load_queue():
 
 def check(items):
     probs = []
+    st = json.load(open(os.path.join(HERE, "state.json"), encoding="utf-8")) if os.path.exists(os.path.join(HERE, "state.json")) else {}
     for it in items:
-        if not os.path.exists(it["file"]):
+        uploaded = it["done"] or (st.get(it["name"]) or {}).get("finished")
+        if not uploaded and not os.path.exists(it["file"]):
             probs.append(f"ファイルがない: {it['name']}")
-        if it["thumbnail"] and not os.path.exists(it["thumbnail"]):
+        if not uploaded and it["thumbnail"] and not os.path.exists(it["thumbnail"]):
             probs.append(f"サムネがない: {it['thumbnail']}")
         if len(it["title"]) > 100:
             probs.append(f"タイトルが100文字超: {it['name']}")

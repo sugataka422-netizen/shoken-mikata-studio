@@ -7,6 +7,7 @@
   python3 yt.py plan                     これからアップする分を表示（チャンネルにあるものは除く）
   python3 yt.py upload [--only 名前の一部] [--limit N] [--schedule]
                                           非公開でアップ → サムネ・字幕・再生リスト。--schedule なら予約公開も設定
+  python3 yt.py last                     予約・公開ずみの最後の日（本編・ドラマ・ショート）を YouTube に聞いて表示
   python3 yt.py links [--apply] [--all]  説明文の「URLを貼ってください」を埋める（--apply で実行。--all は手動アップ分も対象）
 
 クライアントシークレットはこのプログラムでは扱わない（プロキシが oauth2.googleapis.com への通信に付ける）。
@@ -520,6 +521,36 @@ def cmd_schedule(args):
         print("（確認だけです。設定するときは --apply）")
 
 
+def cmd_last():
+    """予約・公開ずみの最後の日を、YouTube に聞いて調べる（新しい作業環境でも動く。動画ファイルはいらない）"""
+    import datetime
+    jst = datetime.timezone(datetime.timedelta(hours=9))
+    ids = {s["video_id"] for s in jload(STATE, {}).values() if s.get("video_id")}
+    ids |= {v["id"] for v in jload(KNOWN, {}).values() if v.get("id")}
+    ids = sorted(ids)
+    last = {}
+    for k in range(0, len(ids), 50):
+        j = ok(api("GET", f"{API}/videos", params={"part": "status,snippet,contentDetails",
+                                                     "id": ",".join(ids[k:k + 50])}), "動画の情報")
+        for it in j.get("items", []):
+            stt, sn = it["status"], it["snippet"]
+            t = stt.get("publishAt") if stt.get("privacyStatus") != "public" else sn.get("publishedAt")
+            if not t:
+                continue
+            when = datetime.datetime.fromisoformat(t.replace("Z", "+00:00")).astimezone(jst)
+            title = sn.get("title", "")
+            kind = "本編" if re.search(r"第\d+回", title) else "ドラマ" if re.search(r"第\d+話", title) else "ショート"
+            if kind not in last or when > last[kind][0]:
+                last[kind] = (when, title)
+    today = datetime.datetime.now(jst).date()
+    for kind in ("本編", "ドラマ", "ショート"):
+        if kind in last:
+            w, title = last[kind]
+            print(f"{kind}: {w:%m/%d %H:%M} まで（あと{(w.date() - today).days}日） {title[:50]}")
+    if "本編" in last:
+        print(f"LAST_LONG={last['本編'][0]:%Y-%m-%d} DAYS_AHEAD={(last['本編'][0].date() - today).days}")
+
+
 if __name__ == "__main__":
     a = sys.argv[1:]
     if not a:
@@ -542,5 +573,7 @@ if __name__ == "__main__":
         cmd_links(a[1:])
     elif c == "schedule":
         cmd_schedule(a[1:])
+    elif c == "last":
+        cmd_last()
     else:
         sys.exit(__doc__)
