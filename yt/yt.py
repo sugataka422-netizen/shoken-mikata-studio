@@ -559,12 +559,11 @@ def cmd_last():
         print(f"LAST_LONG={last['本編'][0]:%Y-%m-%d} DAYS_AHEAD={(last['本編'][0].date() - today).days}")
 
 
-def cmd_stats(args):
-    """公開ずみの動画の再生数・高評価・コメント数（YouTube の数字は数時間おくれて増える）"""
+def public_videos(ch=None):
+    """公開ずみの動画の一覧：(公開日時JST, 種類, 再生, 高評価, コメント, タイトル, ID) を公開順に"""
     import datetime
     jst = datetime.timezone(datetime.timedelta(hours=9))
-    ch = channel()
-    cs = ch.get("statistics", {})
+    ch = ch or channel()
     ids = {v["id"] for v in uploads(ch)}
     ids |= {s["video_id"] for s in jload(STATE, {}).values() if s.get("video_id")}
     ids |= {v["id"] for v in jload(KNOWN, {}).values() if v.get("id")}
@@ -583,6 +582,16 @@ def cmd_stats(args):
             rows.append((when, kind, int(st.get("viewCount", 0)), int(st.get("likeCount", 0)),
                          int(st.get("commentCount", 0)), sn["title"], it["id"]))
     rows.sort(key=lambda r: r[0])
+    return rows
+
+
+def cmd_stats(args):
+    """公開ずみの動画の再生数・高評価・コメント数（YouTube の数字は数時間おくれて増える）"""
+    import datetime
+    jst = datetime.timezone(datetime.timedelta(hours=9))
+    ch = channel()
+    cs = ch.get("statistics", {})
+    rows = public_videos(ch)
     tv = sum(r[2] for r in rows)
     tl = sum(r[3] for r in rows)
     subs = "非公開" if cs.get("hiddenSubscriberCount") else cs.get("subscriberCount", "?")
