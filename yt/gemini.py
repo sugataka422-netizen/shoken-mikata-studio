@@ -1,7 +1,7 @@
 """Gemini に動画を見せて、研究（人気動画の型）と見直し（うちの動画の直す点）をしてもらう。
 
   python3 gemini.py daily
-      毎日の小さな研究（自動運転の 21:41 に1回）：公開ずみのうちの動画を2本見直し＋人気動画を2本研究して、
+      毎日の小さな研究（自動運転の毎朝の起動で1回）：公開ずみのうちの動画を2本見直し＋人気動画を2本研究して、
       ../channel/gemini/毎日のメモ.md に足す
   python3 gemini.py research "検索ワード" [--n 5] [--short|--long] [--days 365]
       YouTube の公式 API で再生の多い動画を探し、Gemini に見せて型を JSON で出してもらう
@@ -465,7 +465,7 @@ def cmd_daily(args):
     os.makedirs(OUT, exist_ok=True)
     with open(MEMO, "a", encoding="utf-8") as f:
         if new:
-            f.write("# Gemini 毎日のメモ\n\n自動運転が毎日 21:41 に `python3 yt/gemini.py daily` で足していく。"
+            f.write("# Gemini 毎日のメモ\n\n自動運転が毎日1回 `python3 yt/gemini.py daily` で足していく。"
                     "動画を作るときは、最後の7日分を読んで、伸びた型・直すところを生かす（丸写しはしない）。\n")
         f.write("\n".join(lines) + "\n")
     print("\n".join(lines))
