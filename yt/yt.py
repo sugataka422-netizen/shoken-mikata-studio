@@ -555,8 +555,30 @@ def cmd_last():
         if kind in last:
             w, title = last[kind]
             print(f"{kind}: {w:%m/%d %H:%M} まで（あと{(w.date() - today).days}日） {title[:50]}")
-    if "本編" in last:
-        print(f"LAST_LONG={last['本編'][0]:%Y-%m-%d} DAYS_AHEAD={(last['本編'][0].date() - today).days}")
+    if "本編" not in last:
+        return
+    # どの日まで「全部の枠」がうまっているか：本編は毎日19:00、ショートは12・18・21時、ドラマは3日おき20:00
+    day = datetime.timedelta(days=1)
+    full = {"本編": last["本編"][0].date()}
+    if "ショート" in last:
+        w = last["ショート"][0]
+        full["ショート"] = w.date() if w.hour >= 21 else w.date() - day
+    if "ドラマ" in last:
+        full["ドラマ"] = last["ドラマ"][0].date() + 2 * day  # 次のドラマの日の前の日まではうまっている
+    stock = min(full.values())
+    make = stock + day
+    miss = []
+    if full["本編"] < make:
+        miss.append("本編")
+    if "ショート" in last:
+        w = last["ショート"][0]
+        n = 3 if w.date() < make else sum(1 for h in (12, 18, 21) if h > w.hour)
+        if n:
+            miss.append(f"ショート{n}")
+    if "ドラマ" in last and last["ドラマ"][0].date() + 3 * day <= make:
+        miss.append("ドラマ")
+    print(f"LAST_LONG={last['本編'][0]:%Y-%m-%d} DAYS_AHEAD={(stock - today).days} "
+          f"MAKE_DATE={make:%Y-%m-%d} MISSING={','.join(miss) or 'なし'}")
 
 
 def public_videos(ch=None):
