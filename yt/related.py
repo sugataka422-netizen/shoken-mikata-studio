@@ -1,6 +1,7 @@
 """ショートの「関連動画」をいつ・どれに設定するかの一覧を作る。
 
 使い方: python3 related.py [出力先.md] [--from 2026-12-18]
+        python3 related.py --on 2026-12-27   その日に誘導先が公開になって、設定できるようになるショートだけ（通知用の短い文）
 manifest.json（manifest.py が作る）と state.json・known.json（yt.py が作る）を読む。
 関連動画に選べるのは公開ずみの動画だけなので、「いつから」は誘導先の公開日時（ショートが後ならショートの公開日時）。
 """
@@ -40,6 +41,11 @@ def main():
         i = args.index("--from")
         since = datetime.fromisoformat(args[i + 1]).date()
         del args[i:i + 2]
+    on = None
+    if "--on" in args:
+        i = args.index("--on")
+        on = datetime.fromisoformat(args[i + 1]).date()
+        del args[i:i + 2]
     out = args[0] if args else None
 
     man = jload("manifest.json", [])
@@ -74,6 +80,18 @@ def main():
         tw = datetime.fromisoformat(t["when"])
         sid = (state.get(it["name"]) or {}).get("video_id")
         rows.append((max(sw, tw), sw, it, sid, k, t, tid, rel))
+
+    if on:  # 通知用：その日に誘導先が公開になるショートだけ
+        today = [r for r in rows if datetime.fromisoformat(r[5]["when"]).date() == on]
+        if not today:
+            return
+        T = max(datetime.fromisoformat(r[5]["when"]) for r in today)
+        print(f"関連動画の設定（{label(T)} 以降にできる分・{len(today)}本）")
+        for when, sw, it, sid, k, t, tid, rel in sorted(today, key=lambda r: r[1]):
+            s_link = f"https://studio.youtube.com/video/{sid}/edit" if sid else "（自分で上げた分）"
+            t_name = f"第{k[1]}{k[0]}"
+            print(f"- {label(sw)}「{short(it['title'])[:30]}」{s_link} → {t_name}" + (f" https://youtu.be/{tid}" if tid else ""))
+        return
 
     # 関連動画は「誘導先が公開されたら」設定できる（ショートは予約中でもOK）。
     # まとめて設定できるように回に分ける：いちばん早く公開になるショートに間に合う、いちばん遅い時刻で区切る
