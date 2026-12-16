@@ -168,9 +168,9 @@ def check(items):
             probs.append(f"説明文が5000バイト超: {it['name']}")
         if sum(len(t) + (2 if " " in t else 0) for t in it["tags"]) + max(0, len(it["tags"]) - 1) > 500:
             probs.append(f"タグが500文字超: {it['name']}")
-        st = it["sched_title"].replace("**", "")
-        if st and st != it["title"] and not st.endswith("…"):
-            probs.append(f"スケジュールと投稿情報でタイトルがちがう: {it['name']}\n   予定表: {st}\n   投稿情報: {it['title']}")
+        stt = it["sched_title"].replace("**", "")
+        if stt and stt != it["title"] and not stt.endswith("…"):
+            probs.append(f"スケジュールと投稿情報でタイトルがちがう: {it['name']}\n   予定表: {stt}\n   投稿情報: {it['title']}")
     return probs
 
 

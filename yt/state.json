@@ -295,5 +295,26 @@
   "captions_error": "字幕 に失敗: 403 insufficientPermissions Request had insufficient authentication scopes.",
   "pl_【証券外務員】一問一答・単語帳（聞き流し）": true,
   "finished": true
+ },
+ "ショート42_NISA配当の受け取り方.mp4": {
+  "video_id": "NPkJxMCjQNI",
+  "uploaded": "2026-12-16 19:00",
+  "privacy": "private",
+  "pl_外務員○×クイズ": true,
+  "finished": true
+ },
+ "ショート43_株券はもらえる.mp4": {
+  "video_id": "2o-QFoEuVUU",
+  "uploaded": "2026-12-16 19:00",
+  "privacy": "private",
+  "pl_証券就活ショート": true,
+  "finished": true
+ },
+ "ショート44_株が下がった日のNGワード.mp4": {
+  "video_id": "6VmCYbCxgEo",
+  "uploaded": "2026-12-16 19:00",
+  "privacy": "private",
+  "pl_新人ずんだもん": true,
+  "finished": true
  }
 }
